@@ -467,8 +467,9 @@ Patterns: **Pipeline** (one step per revision transition, read from the `Shape`)
   with a fresh `Compiler`, never the cached file; a failure leaves the previous file) and `revision:clear`
   (`ClearCommand`), registered in the console only.
 - `Laravel\Discovery\PathClassFinder` — the concrete `Revisioned` classes declared in the PHP files under
-  `discovery.paths` (read from their tokens, then autoloaded), plus `discovery.classes` (an entry that is not a
-  concrete `Revisioned` class throws `ConfigurationException`); used by `revision:cache`; implements the `ClassFinder` contract.
+  `discovery.paths` (read from their tokens; only a class extending or implementing something is autoloaded, and one
+  whose loading throws is skipped), plus `discovery.classes` (an entry that is not a concrete `Revisioned` class, or
+  cannot be loaded, throws `ConfigurationException`); used by `revision:cache`; implements the `ClassFinder` contract.
 - `Laravel\Queue\CapturesRevision` — the marker interface of a queued job running in the revision of its dispatch.
   Opt-in, no trait. The provider registers a payload hook (`Queue::createPayloadUsing`,
   static, reading the container of the dispatch) calling `Queue\CapturedRevisionHandler::capture()`: for a marked job

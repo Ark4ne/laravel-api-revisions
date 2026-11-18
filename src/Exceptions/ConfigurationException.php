@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace Ark4ne\ApiRevisions\Exceptions;
 
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * An invalid `config/revisions.php`. Named constructors only.
  */
 final class ConfigurationException extends InvalidArgumentException implements RevisionsException
 {
-    private function __construct(string $message)
+    private function __construct(string $message, ?Throwable $previous = null)
     {
-        parent::__construct($message);
+        parent::__construct($message, 0, $previous);
     }
 
     /**
@@ -32,10 +33,11 @@ final class ConfigurationException extends InvalidArgumentException implements R
      * @param string $key the dotted key, e.g. `discovery.paths`
      * @param string $expected what it holds, e.g. "a non-empty string"
      * @param string $type the value given when it names something (a class, a keyword), else its debug type
+     * @param Throwable|null $previous what reading the value threw (a class whose loading failed)
      */
-    public static function invalidValue(string $key, string $expected, string $type): self
+    public static function invalidValue(string $key, string $expected, string $type, ?Throwable $previous = null): self
     {
-        return new self("revisions.{$key} must be {$expected}, got {$type}.");
+        return new self("revisions.{$key} must be {$expected}, got {$type}.", $previous);
     }
 
     /**
