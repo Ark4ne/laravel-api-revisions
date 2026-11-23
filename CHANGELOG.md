@@ -7,6 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-23
+
+### Fixed
+
+- `Laravel\Discovery\PathClassFinder` skips a class under `discovery.paths` whose loading throws (a parent from a
+  dev-only package missing after `composer install --no-dev`): `php artisan optimize` failed on it. It autoloads only
+  the classes extending or implementing something. A `discovery.classes` entry that cannot be loaded throws
+  `ConfigurationException`, the loading error as its previous (`ConfigurationException::invalidValue()` takes it).
+
+## [1.0.0] - 2026-11-17
+
 ### Added
 
 - `Descriptor::unless(Closure)`: the negation of `when()`.
@@ -356,10 +367,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- `Laravel\Discovery\PathClassFinder` skips a class under `discovery.paths` whose loading throws (a parent from a
-  dev-only package missing after `composer install --no-dev`): `php artisan optimize` failed on it. It autoloads only
-  the classes extending or implementing something. A `discovery.classes` entry that cannot be loaded throws
-  `ConfigurationException`, the loading error as its previous (`ConfigurationException::invalidValue()` takes it).
 - **Breaking:** `when()` runs **before** the value is read, after the presence conditions: a field refused is never
   read (its source closure never called), normalized, projected nor converted. Its closure receives
   `($subject, string $attribute)` instead of `($value, $subject)`: the subject of the level (the model a resource
