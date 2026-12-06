@@ -68,6 +68,7 @@ Every descriptor (`Ark4ne\ApiRevisions\Schema\Descriptor`) returns a modified co
 | `since(Revision $revision, mixed $default = <none>)` | exists from `$revision` included; `default:` for older requests |
 | `until(Revision $revision)` | exists up to `$revision` included |
 | `was(Revision $revision, ?string $name = null, ?Descriptor $schema = null, Closure\|ExplicitConverter\|null $down = null, Closure\|ExplicitConverter\|null $up = null)` | up to `$revision` included, the field had this name and/or type |
+| `withExtension(string $key, mixed $value)` | packages: attaches data under a namespaced key (`jsonapi.load`), never read by the library (type, shape, projection, export unchanged; not conditional); kept by every modifier, not by the schemas of `was()`; read back with `extension(string $key)` (`null` when none) |
 | `configure(Configuration $configuration)` | custom types: resolve configured defaults (a date format); returns `$this` by default |
 | `configured(Configuration $configuration)` | custom types holding descriptors: a copy with those defaults resolved, for each child |
 
