@@ -4,23 +4,28 @@ declare(strict_types=1);
 
 namespace Test\Unit\Schema;
 
+use Ark4ne\ApiRevisions\Compilation\ShapeSelector;
 use Ark4ne\ApiRevisions\Configuration\Configuration;
 use Ark4ne\ApiRevisions\Conversion\Cast;
 use Ark4ne\ApiRevisions\Conversion\ClosureConverter;
+use Ark4ne\ApiRevisions\Definition\Direction;
 use Ark4ne\ApiRevisions\Definition\Kind;
 use Ark4ne\ApiRevisions\Definition\Lifetime;
 use Ark4ne\ApiRevisions\Definition\TypeDefinition;
 use Ark4ne\ApiRevisions\Exceptions\DefinitionException;
+use Ark4ne\ApiRevisions\Projection\Projector;
 use Ark4ne\ApiRevisions\Revisions\Revision;
 use Ark4ne\ApiRevisions\Schema\Change;
 use Ark4ne\ApiRevisions\Schema\DateSchema;
 use Ark4ne\ApiRevisions\Schema\DateTimeSchema;
 use Ark4ne\ApiRevisions\Schema\Descriptor;
+use Ark4ne\ApiRevisions\Schema\EagerSchema;
 use Ark4ne\ApiRevisions\Schema\FloatSchema;
 use Ark4ne\ApiRevisions\Schema\IntSchema;
 use Ark4ne\ApiRevisions\Schema\ListSchema;
 use Ark4ne\ApiRevisions\Schema\ObjectSchema;
 use Ark4ne\ApiRevisions\Schema\Presence;
+use Ark4ne\ApiRevisions\Schema\Schema;
 use Ark4ne\ApiRevisions\Schema\StringSchema;
 use Ark4ne\ApiRevisions\Support\Undefined;
 use ArrayObject;
@@ -29,6 +34,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use stdClass;
 use Test\Fixtures\ApiRevision;
+use Test\Fixtures\Declarations\CustomerDeclaration;
+use Test\Fixtures\Enums\OrderStatus;
+use Test\Fixtures\MoneySchema;
 use Test\Fixtures\Revisions\IntRevision;
 use Test\Fixtures\Rules\PostcodeRule;
 use Test\TestCase;
@@ -599,5 +607,137 @@ final class DescriptorTest extends TestCase
 
         self::assertNotSame($schema, $configured);
         self::assertEquals($schema, $configured);
+    }
+
+    /**
+     * @return iterable<string, array{Descriptor<mixed>}>
+     */
+    public static function everyType(): iterable
+    {
+        yield 'bool' => [Schema::bool()];
+        yield 'int' => [Schema::int()];
+        yield 'float' => [Schema::float()];
+        yield 'string' => [Schema::string()];
+        yield 'date' => [Schema::date()];
+        yield 'date-time' => [Schema::dateTime()];
+        yield 'enum' => [Schema::enum(OrderStatus::class)];
+        yield 'list' => [Schema::list(Schema::string())];
+        yield 'object' => [Schema::object(['city' => Schema::string()])];
+        yield 'eager' => [EagerSchema::of('value')];
+        yield 'resource' => [Schema::resource(CustomerDeclaration::class)];
+        yield 'rule' => [Schema::rule(['array'])];
+        yield 'custom' => [new MoneySchema()];
+    }
+
+    public function test_with_extension_returns_a_new_descriptor_and_leaves_the_original_unchanged(): void
+    {
+        $schema = Schema::string();
+
+        $extended = $schema->withExtension('vendor.key', 'value');
+
+        self::assertNotSame($schema, $extended);
+        self::assertNull($schema->extension('vendor.key'));
+        self::assertSame('value', $extended->extension('vendor.key'));
+    }
+
+    /**
+     * @param Descriptor<mixed> $schema
+     */
+    #[DataProvider('everyType')]
+    public function test_an_extension_survives_every_fluent_method_and_the_configuration(Descriptor $schema): void
+    {
+        $load = static fn(mixed $models): mixed => $models;
+
+        $extended = $schema->withExtension('vendor.load', $load)
+            ->nullable()
+            ->required()
+            ->sometimes()
+            ->describe('A field')
+            ->example('x')
+            ->deprecated()
+            ->rules('filled')
+            ->was(ApiRevision::Genesis, name: 'old')
+            ->since(ApiRevision::Genesis)
+            ->until(ApiRevision::Atlas)
+            ->when(static fn(): bool => true)
+            ->whenHas()
+            ->configured(new Configuration());
+
+        self::assertSame($load, $extended->extension('vendor.load'));
+    }
+
+    public function test_an_unknown_extension_is_null_a_key_set_again_is_replaced_and_keys_coexist(): void
+    {
+        $schema = Schema::string()
+            ->withExtension('vendor.a', 1)
+            ->withExtension('vendor.b', 2)
+            ->withExtension('vendor.a', 3);
+
+        self::assertNull($schema->extension('vendor.unknown'));
+        self::assertSame(3, $schema->extension('vendor.a'));
+        self::assertSame(2, $schema->extension('vendor.b'));
+    }
+
+    public function test_an_extension_never_makes_the_field_conditional(): void
+    {
+        self::assertFalse(Schema::bool()->withExtension('vendor.load', static fn(): null => null)->isConditional());
+    }
+
+    /**
+     * @param Descriptor<mixed> $schema
+     */
+    #[DataProvider('everyType')]
+    public function test_an_extension_changes_neither_the_type_nor_the_shape(Descriptor $schema): void
+    {
+        $extended = $schema->withExtension('vendor.load', static fn(): null => null);
+
+        self::assertEquals($schema->toType(), $extended->toType());
+        foreach ([ApiRevision::Genesis, ApiRevision::Atlas] as $revision) {
+            foreach (Direction::cases() as $direction) {
+                self::assertSame(
+                    serialize(ShapeSelector::at(['field' => $schema->configured(new Configuration())], $revision, $direction)),
+                    serialize(ShapeSelector::at(['field' => $extended->configured(new Configuration())], $revision, $direction)),
+                );
+            }
+        }
+    }
+
+    public function test_an_extension_changes_neither_the_projection_nor_the_conversions(): void
+    {
+        $head = static fn(bool $extended): array => [
+            'total' => ($extended ? Schema::int()->withExtension('vendor.load', static fn(): null => null) : Schema::int())
+                ->was(ApiRevision::Winter25, schema: Schema::string()),
+            'paid' => ($extended ? Schema::bool()->withExtension('vendor.load', static fn(): null => null) : Schema::bool()),
+        ];
+        $subject = ['total' => 1250, 'paid' => true];
+
+        foreach ([ApiRevision::Genesis, ApiRevision::Atlas] as $revision) {
+            $plain = $head(false);
+            $extended = $head(true);
+
+            self::assertSame(
+                (new Projector())->project(ShapeSelector::at($plain, $revision, Direction::Down), $plain, $subject),
+                (new Projector())->project(ShapeSelector::at($extended, $revision, Direction::Down), $extended, $subject),
+            );
+        }
+    }
+
+    public function test_an_extension_belongs_to_its_descriptor_only_never_to_the_schemas_of_its_history(): void
+    {
+        $older = Schema::string()->withExtension('vendor.own', 'older');
+
+        $head = Schema::int()
+            ->withExtension('vendor.load', 'head')
+            ->was(ApiRevision::Winter25, schema: $older)
+            ->was(ApiRevision::Genesis, schema: Schema::float())
+            ->configured(new Configuration());
+
+        [$winter, $genesis] = $head->history()->changes;
+
+        self::assertSame('head', $head->extension('vendor.load'));
+        self::assertNull($head->extension('vendor.own'));
+        self::assertNull($winter->schema?->extension('vendor.load'));
+        self::assertSame('older', $winter->schema?->extension('vendor.own'));
+        self::assertNull($genesis->schema?->extension('vendor.load'));
     }
 }

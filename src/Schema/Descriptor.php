@@ -67,6 +67,11 @@ abstract class Descriptor
     private array $repeatedBounds = [];
 
     /**
+     * @var array<string, mixed>
+     */
+    private array $extensions = [];
+
+    /**
      * Not final: composite and custom descriptors take their own arguments first (`ListSchema($items, $source)`) and
      * call `parent::__construct($source)`, the only way to set the source.
      *
@@ -224,6 +229,28 @@ abstract class Descriptor
         $clone->rules = [...$this->rules, ...array_values($rules)];
 
         return $clone;
+    }
+
+    /**
+     * Attaches data of a consumer package to the descriptor, under a key it namespaces (`jsonapi.load`). The base never
+     * reads it: it changes neither the type, the shape, the projection, the conversions nor the export, and never makes
+     * the field conditional. Kept by every fluent method (each returns a clone) and by `configured()`; a key set again
+     * replaces its value. It belongs to this descriptor only: the schemas of its `was()` keep their own, never merged.
+     */
+    final public function withExtension(string $key, mixed $value): static
+    {
+        $clone = clone $this;
+        $clone->extensions[$key] = $value;
+
+        return $clone;
+    }
+
+    /**
+     * The value under `$key`, `null` when none was set.
+     */
+    final public function extension(string $key): mixed
+    {
+        return $this->extensions[$key] ?? null;
     }
 
     /**
