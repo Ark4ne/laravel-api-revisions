@@ -55,12 +55,14 @@ final readonly class DeclarationLocator
         )));
         $matches = [];
         foreach ($ranges as [$start, $end]) {
-            $inRange = array_keys(array_filter(
-                $tokens,
-                static fn(PhpToken $token): bool => $token->line >= $start && $token->line <= $end,
-            ));
-            if ($inRange !== []) {
-                array_push($matches, ...self::matches($tokens, $segments, $inRange[0], $inRange[count($inRange) - 1] + 1));
+            $range = null;
+            foreach ($tokens as $index => $token) {
+                if ($token->line >= $start && $token->line <= $end) {
+                    $range = [$range[0] ?? $index, $index];
+                }
+            }
+            if ($range !== null) {
+                array_push($matches, ...self::matches($tokens, $segments, $range[0], $range[1] + 1));
             }
         }
         foreach ($matches as [$key, $to]) {
