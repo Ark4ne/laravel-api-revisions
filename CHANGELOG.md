@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Extension data on descriptors: `Schema\Descriptor::withExtension(string $key, mixed $value): static` attaches data
+  of a consumer package under a key it namespaces (`jsonapi.load`), `extension(string $key): mixed` reads it back
+  (`null` when none). Never read by the library: the type, the shape, the projection, the conversions, the export
+  and the compiled cache are unchanged, and the field does not become conditional. Kept by every modifier and
+  `configured()`; the schemas of a `was()` keep their own. Both are `final`, and `withExtension` / `extension` can no
+  longer be macro names.
+
+## [1.0.0] - 2026-11-17
+
+### Added
+
 - `Descriptor::unless(Closure)`: the negation of `when()`.
 - `Export\RegexPattern::of()` and `Export\DatePattern::of()` are public contract (no longer `@internal`): a
   generator gets the ECMA `pattern` `JsonSchemaExporter` writes for a string pattern, or for a date format JSON

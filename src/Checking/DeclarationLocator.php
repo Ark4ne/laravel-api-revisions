@@ -55,16 +55,14 @@ final readonly class DeclarationLocator
         )));
         $matches = [];
         foreach ($ranges as [$start, $end]) {
-            $first = null;
-            $last = null;
+            $range = null;
             foreach ($tokens as $index => $token) {
                 if ($token->line >= $start && $token->line <= $end) {
-                    $first ??= $index;
-                    $last = $index;
+                    $range = [$range[0] ?? $index, $index];
                 }
             }
-            if ($first !== null && $last !== null) {
-                array_push($matches, ...self::matches($tokens, $segments, $first, $last + 1));
+            if ($range !== null) {
+                array_push($matches, ...self::matches($tokens, $segments, $range[0], $range[1] + 1));
             }
         }
         foreach ($matches as [$key, $to]) {
