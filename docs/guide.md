@@ -354,6 +354,10 @@ final class StoreOrderRequest extends FormRequest implements Revisioned
 - The response gets the `response_header` (`Api-Revision`), a `Vary` on the headers the chain reads, and `Deprecation`
   / `Sunset` once the revision's `#[Meta]` declares them.
 - A resolver's options are named constructor arguments; the container injects the rest.
+- **CORS.** The package does not change `config/cors.php`. A browser client from another origin needs the request
+  header of each `HeaderResolver` in `allowed_headers` (Laravel's default `['*']` accepts it; a narrowed list must name
+  it, or the preflight fails), and `response_header`, `Deprecation` and `Sunset` in `exposed_headers` (empty by
+  default: the browser then hides them from JavaScript, without any error).
 
 **Path mode.** With a `PathResolver` in the chain, `Route::revisioned()` prefixes its routes with the revision,
 constrained to the enum values, and adds the middleware. The parameter never reaches your controllers, and `route()`

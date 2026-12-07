@@ -152,7 +152,8 @@ Route::middleware('revision')->group(function () {
 (`Api-Revision`) is the default. `PathResolver` (with `Route::revisioned()`) and `QueryResolver` are built in. A custom
 `RevisionResolver` can pin the revision of an account. When no resolver answers, `default` applies (`latest` by default).
 An unknown revision is answered with **400**. Each response carries the `Api-Revision` header, plus `Deprecation` and
-`Sunset` from the revision's `#[Meta]`.
+`Sunset` from the revision's `#[Meta]`. For a browser client on another origin, expose these headers in
+`config/cors.php` ([guide](docs/guide.md#resolving-the-revision)).
 
 ## Check and lock in CI
 
