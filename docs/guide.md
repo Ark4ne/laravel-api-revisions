@@ -658,6 +658,24 @@ parameters:
 `->whenInFields(...)` then takes the method's parameters after the descriptor and returns the type it is called on
 (`Schema::string()->whenInFields('notes')` is a `StringSchema`).
 
+### Extension data
+
+A package building on the descriptors attaches its own data to one with `withExtension($key, $value)` and reads it back
+with `extension($key)` (`null` when none was set). The key is namespaced by the package (`jsonapi.load`); a key set
+again replaces its value. The library never reads an extension: the type, the shape, the projection, the conversions,
+the export and the compiled cache are those of the same descriptor without it, and the field does not become
+conditional. Every modifier and `configured()` keep it. It belongs to the descriptor it is set on: the schemas of its
+`was()` keep their own, never merged with the head's. Paired with a macro, it gives the package its own modifier:
+
+```php
+DescriptorMacros::register(
+    'withLoad',
+    fn (Descriptor $descriptor, Closure $load): Descriptor => $descriptor->withExtension('jsonapi.load', $load),
+);
+
+'has_posts' => Schema::bool()->withLoad(fn (Collection $users) => $users->loadExists('posts')),
+```
+
 ## Performance and Octane
 
 - A shape is compiled once per class and revision. `revision:cache` writes every shape to

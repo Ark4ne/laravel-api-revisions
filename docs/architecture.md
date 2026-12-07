@@ -142,6 +142,12 @@ types, descriptor macros).
   `($descriptor, ...$arguments)` built with the public modifiers, returning an instance of the receiver's class
   (checked); a public method of the subclass wins over a macro of its name.
   Every concrete descriptor is `final`, except the documented extension base `Descriptor` itself.
+- **Extension data**: `withExtension($key, $value)` / `extension($key)` (both `final`) keep data of a consumer package
+  on any descriptor, under a key it namespaces (`jsonapi.load`), so a package needs neither a subclass of a `final`
+  schema nor a fake `when()` (which would make the field conditional). Nothing in the library reads it: no layer
+  (compilation, projection, upgrade, export, check, lock, cache) may branch on an extension, so the `Shape` and the
+  `TypeDefinition` stay those of the descriptor without it. A clone keeps it; it is never copied to nor merged with the
+  schemas of a `was()`.
 - `Source` is a value object: `Source::key('title')` (dotted paths allowed), `Source::closure($fn)`,
   `Source::declaredKey()`. **Value closures have one signature, `($value, $subject)`**: sources, `down:` / `up:`
   converters, through `Support\Invoke::value()`; conditions (`when()`, `unless()`) take `($subject, $attribute)`,
@@ -569,6 +575,7 @@ Patterns: **Specification** (one `Check` class per rule), **Notification** (`Dia
 | --- | --- | --- |
 | Custom type | `extends Schema\Descriptor` (+ its converters) | `TypeRegistry` (macro on `Schema`) |
 | Descriptor macro | `Closure ($descriptor, ...$arguments)` returning the receiver's class | `DescriptorMacros` (method on every `Descriptor`; PHPStan: `apiRevisions.macros`) |
+| Extension data | `Descriptor::withExtension($key, $value)` / `extension($key)`, a key namespaced by the package | on the descriptor (never read by the library) |
 | Conversion | `Conversion\Converter` | `Converters` |
 | Export format | `Export\SchemaVisitor` | used directly |
 | Check rule | `Checking\Check` | `Checker::builtIn()`; from a package or an application: the container tag `RevisionsServiceProvider::CHECKS` |
