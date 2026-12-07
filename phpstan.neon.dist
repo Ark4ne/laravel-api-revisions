@@ -36,6 +36,8 @@ parameters:
         analyse:
             # Property hooks parse only on PHP 8.4, the package supports 8.3.
             - tests/Fixtures/Php84/HookedSubject.php
+            # Extends a class that does not exist: the discovery skips it.
+            - tests/Fixtures/Discovery/UnloadableDeclaration.php
 
     # Facades, global helpers and the container belong to src/Laravel/ (docs/architecture.md §2).
     disallowedNamespaces:

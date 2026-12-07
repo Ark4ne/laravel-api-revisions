@@ -13,7 +13,10 @@ use Test\Fixtures\Discovery\Declares;
 use Test\Fixtures\Discovery\DiscoveredDeclaration;
 use Test\Fixtures\Discovery\Nested\NestedDeclaration;
 use Test\Fixtures\Discovery\NotRevisioned;
+use Test\Fixtures\Discovery\Standalone;
+use Test\Fixtures\Discovery\UnloadableDeclaration;
 use Test\TestCase;
+use Throwable;
 
 final class PathClassFinderTest extends TestCase
 {
@@ -78,6 +81,33 @@ final class PathClassFinderTest extends TestCase
         $this->expectExceptionMessage("revisions.discovery.classes must be a list of concrete classes implementing Ark4ne\\ApiRevisions\\Schema\\Revisioned, got {$class}.");
 
         (new PathClassFinder([], [$class]))->find();
+    }
+
+    public function test_a_class_under_the_paths_that_cannot_be_loaded_is_skipped(): void
+    {
+        self::assertSame(
+            [DiscoveredDeclaration::class, NestedDeclaration::class],
+            (new PathClassFinder([self::PATH . '/UnloadableDeclaration.php', self::PATH]))->find(),
+        );
+    }
+
+    public function test_an_explicit_class_that_cannot_be_loaded_is_refused_with_the_loading_error(): void
+    {
+        try {
+            (new PathClassFinder([], [UnloadableDeclaration::class]))->find();
+            self::fail('No exception thrown.');
+        } catch (ConfigurationException $exception) {
+            self::assertStringContainsString('discovery.classes must be a list of concrete classes', $exception->getMessage());
+            self::assertInstanceOf(Throwable::class, $exception->getPrevious());
+            self::assertStringContainsString('Absent\\Package\\RevisionedParent', $exception->getPrevious()->getMessage());
+        }
+    }
+
+    public function test_a_class_extending_and_implementing_nothing_is_never_autoloaded(): void
+    {
+        (new PathClassFinder([self::PATH]))->find();
+
+        self::assertFalse(class_exists(Standalone::class, false));
     }
 
     public function test_a_class_in_the_global_namespace_has_no_leading_backslash(): void

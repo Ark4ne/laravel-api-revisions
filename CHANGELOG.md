@@ -16,6 +16,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `configured()`; the schemas of a `was()` keep their own. Both are `final`, and `withExtension` / `extension` can no
   longer be macro names.
 
+## [1.0.1] - 2026-12-07
+
+### Fixed
+
+- `Laravel\Discovery\PathClassFinder` skips a class under `discovery.paths` whose loading throws (a parent from a
+  dev-only package missing after `composer install --no-dev`): `php artisan optimize` failed on it. It autoloads only
+  the classes extending or implementing something. A `discovery.classes` entry that cannot be loaded throws
+  `ConfigurationException`, the loading error as its previous (`ConfigurationException::invalidValue()` takes it).
+
 ## [1.0.0] - 2026-11-17
 
 ### Added

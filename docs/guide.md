@@ -408,6 +408,8 @@ php artisan revision:check --list          # the discovered classes, to spot a f
 
 The check discovers the classes implementing `Revisioned` under `discovery.paths`, plus `discovery.classes`, compiles
 every revision and reports a diagnostic per problem, with its class, field and revision. It never throws on your code.
+A class under the paths that cannot be loaded (its parent comes from a dev-only package missing in production) is
+skipped; one listed in `discovery.classes` throws.
 
 | Code | Problem |
 | --- | --- |
